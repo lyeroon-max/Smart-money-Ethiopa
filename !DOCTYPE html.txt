@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SmartMoney Ethiopia: AI Financial Advisor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f9; }
+    h1 { color: #2E8B57; text-align: center; }
+    .container { display: flex; gap: 40px; margin-top: 20px; flex-wrap: wrap; }
+    .controls { flex: 1; min-width: 300px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);}
+    .chart-container { flex: 2; min-width: 300px; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);}
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input[type=number], select { width: 100%; padding: 5px; margin-top: 5px; }
+    button { margin-top: 20px; padding: 10px 15px; background: #2E8B57; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #246b45; }
+    #recommendation { margin-top: 20px; font-weight: bold; font-size: 16px; }
+  </style>
+</head>
+<body>
+
+<h1>SmartMoney Ethiopia: AI Financial Advisor</h1>
+
+<div class="container">
+  <div class="controls">
+    <label>Monthly Income (ETB):
+      <input type="number" id="income" value="5000">
+    </label>
+
+    <label>Monthly Essential Expenses (ETB):
+      <input type="number" id="expenses" value="3000">
+    </label>
+
+    <label>Inflation Rate (%):
+      <input type="number" id="inflation" value="0">
+    </label>
+
+    <label>Purchases:</label>
+    <div id="purchase-list">
+      <select class="purchase">
+        <option value="1200">Shoe A - 1200 ETB</option>
+        <option value="800">Shoe B - 800 ETB</option>
+        <option value="500">Book - 500 ETB</option>
+        <option value="2000">Laptop - 2000 ETB</option>
+      </select>
+    </div>
+    <button onclick="addPurchase()">+ Add Another Purchase</button>
+
+    <button onclick="calculate()">Analyze Monthly Plan</button>
+
+    <div id="recommendation"></div>
+  </div>
+
+  <div class="chart-container">
+    <canvas id="savingsChart"></canvas>
+  </div>
+</div>
+
+<script>
+let chart;
+
+function addPurchase() {
+  const container = document.getElementById('purchase-list');
+  const newSelect = document.createElement('select');
+  newSelect.className = "purchase";
+  newSelect.innerHTML = `
+    <option value="1200">Shoe A - 1200 ETB</option>
+    <option value="800">Shoe B - 800 ETB</option>
+    <option value="500">Book - 500 ETB</option>
+    <option value="2000">Laptop - 2000 ETB</option>
+  `;
+  container.appendChild(newSelect);
+}
+
+function calculate() {
+  let income = parseFloat(document.getElementById('income').value);
+  let expenses = parseFloat(document.getElementById('expenses').value);
+  let inflation = parseFloat(document.getElementById('inflation').value)/100;
+
+  const purchaseElements = document.querySelectorAll('.purchase');
+  let purchases = [];
+  purchaseElements.forEach(sel => purchases.push(parseFloat(sel.value)*(1+inflation)));
+
+  let monthlySavings = [];
+  let balance = income - expenses;
+  for (let i = 0; i < 6; i++) {
+    let monthlyPurchase = purchases.reduce((a,b) => a+b,0);
+    balance -= monthlyPurchase;
+    monthlySavings.push(balance);
+  }
+
+  let recText = "";
+  if(monthlySavings[0] >= 1000){
+    recText = "Excellent! Your monthly plan leaves you with comfortable savings.";
+  } else if(monthlySavings[0] >= 0){
+    recText = "Caution: Your savings are limited this month.";
+  } else {
+    recText = "Warning: Your plan exceeds your budget!";
+  }
+  document.getElementById('recommendation').innerText = recText;
+
+  const labels = ["Month 1","Month 2","Month 3","Month 4","Month 5","Month 6"];
+  const data = {
+    labels: labels,
+    datasets: [
+      {
+        label: 'Remaining Savings (ETB)',
+        data: monthlySavings,
+        borderColor: '#2E8B57',
+        backgroundColor: 'rgba(46,139,87,0.2)',
+        fill: true,
+        tension: 0.3
+      }
+    ]
+  };
+
+  const config = {
+    type: 'line',
+    data: data,
+    options: {
+      scales: { y: { beginAtZero: true }},
+      plugins: { legend: { display: true }}
+    }
+  };
+
+  if(chart){ chart.destroy(); }
+  const ctx = document.getElementById('savingsChart').getContext('2d');
+  chart = new Chart(ctx, config);
+}
+</script>
+
+</body>
+</html>
